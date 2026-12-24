@@ -1,0 +1,30 @@
+import { Navigate, Route, Routes } from 'react-router'
+import { RequireAuth, RequireRole, RoleRedirect } from './auth/guards'
+import { AppShell } from './components/AppShell'
+import { NoAccessPage } from './pages/NoAccessPage'
+import { AdminHome, ProductionHome, PurchaseHome, ReplacementHome } from './pages/RoleHomes'
+import { SignInPage } from './pages/SignInPage'
+
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route path="/sign-in" element={<SignInPage />} />
+
+      <Route element={<RequireAuth allowNoRole />}>
+        <Route path="/no-access" element={<NoAccessPage />} />
+      </Route>
+
+      <Route element={<RequireAuth />}>
+        <Route element={<AppShell />}>
+          <Route index element={<RoleRedirect />} />
+          <Route path="/admin" element={<RequireRole role="Admin"><AdminHome /></RequireRole>} />
+          <Route path="/replacement" element={<RequireRole role="Replacement"><ReplacementHome /></RequireRole>} />
+          <Route path="/production" element={<RequireRole role="Production"><ProductionHome /></RequireRole>} />
+          <Route path="/purchase" element={<RequireRole role="Purchase"><PurchaseHome /></RequireRole>} />
+        </Route>
+      </Route>
+
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  )
+}

@@ -1,0 +1,38 @@
+# Raw Materials Tracker
+
+Tracks raw-material stock across the Replacement and Production departments, works out what is short against a production target, and runs the purchase pipeline from order to hand-over.
+
+## Stack
+
+| Part | Role |
+|---|---|
+| React + Vite (GitHub Pages) | User interface only. It holds no secrets. |
+| Google Identity Services | Sign-in. Gives the browser a signed ID token. |
+| Google Apps Script Web App | The API. Verifies the token, checks the user's role, then reads or writes the Sheet. |
+| Google Sheets | The database: one spreadsheet with 8 tabs. |
+
+The browser asks and the Apps Script decides. Every permission check happens in the backend.
+
+## Layout
+
+```
+backend/   Apps Script source (paste into the Sheet's Apps Script editor)
+docs/      Setup guides, one per phase
+```
+
+## Build progress
+
+- [ ] Phase 0: Google Cloud, OAuth and the Sheet ([guide](docs/PHASE-0-SETUP.md))
+- [ ] Phase 1: Apps Script backend
+- [ ] Phase 2: React scaffold, sign-in, role routing
+- [ ] Phase 3: Admin: products, BOM, users
+- [ ] Phase 4: Replacement module
+- [ ] Phase 5: Production module
+- [ ] Phase 6: Shortage dashboard and order generation
+- [ ] Phase 7: Purchase pipeline
+- [ ] Phase 8: Receiving and hand-over
+- [ ] Phase 9: Deploy to GitHub Pages and harden
+
+## Security rule
+
+Never commit or ship a client secret, a service-account key or an API key. The only Google value the frontend uses is the OAuth **Client ID**, which is public by design.

@@ -10,8 +10,11 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   // Google Sign-In only works from the exact origins registered on the OAuth client,
   // so the dev server must be http://localhost:5173 and never silently pick another port.
-  server: { host: 'localhost', port: 5173, strictPort: true },
-  preview: { host: 'localhost', port: 5173, strictPort: true },
+  // COOP same-origin-allow-popups lets Google's sign-in pop-up (used when FedCM isn't
+  // available) post the token back to this page. Without it Chrome logs
+  // "Cross-Origin-Opener-Policy policy would block the window.postMessage call".
+  server: { host: 'localhost', port: 5173, strictPort: true, headers: { 'Cross-Origin-Opener-Policy': 'same-origin-allow-popups' } },
+  preview: { host: 'localhost', port: 5173, strictPort: true, headers: { 'Cross-Origin-Opener-Policy': 'same-origin-allow-popups' } },
   test: {
     environment: 'jsdom',
     setupFiles: './src/test/setup.js',

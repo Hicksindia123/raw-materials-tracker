@@ -48,6 +48,20 @@ describe('routing', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Your session expired')
   })
 
+  it('shows a backend sign-in failure on the sign-in page instead of silently re-showing the button', async () => {
+    const auth = renderAt('/sign-in', {
+      status: 'error',
+      error: 'Backend is not configured: add the CLIENT_ID script property.',
+      errorCode: 'CONFIG',
+    })
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveTextContent('Sign-in failed (CONFIG)')
+    expect(alert).toHaveTextContent('CLIENT_ID script property')
+    expect(alert).toHaveTextContent(/Script properties/)
+    await userEvent.click(screen.getByRole('button', { name: /try again/i }))
+    expect(auth.retry).toHaveBeenCalled()
+  })
+
   it('shows a spinner while the token is being checked', () => {
     renderAt('/production', { status: 'verifying' })
     expect(screen.getByRole('heading', { name: /signing you in/i })).toBeInTheDocument()

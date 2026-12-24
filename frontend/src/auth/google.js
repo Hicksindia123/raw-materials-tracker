@@ -36,10 +36,16 @@ export function initGoogleIdentity(google, clientId, onCredential) {
   if (initializedFor === clientId) return
   google.accounts.id.initialize({
     client_id: clientId,
-    callback: (response) => credentialHandler?.(response.credential),
+    callback: (response) => {
+      console.info('[auth] Google credential received')
+      credentialHandler?.(response.credential)
+    },
     auto_select: true, // returning users get a token without clicking again
     cancel_on_tap_outside: false,
+    // FedCM = the browser's own sign-in dialog. Unlike the legacy pop-up, it doesn't need to
+    // postMessage the token back across windows, which Cross-Origin-Opener-Policy can block.
     use_fedcm_for_prompt: true,
+    use_fedcm_for_button: true,
   })
   initializedFor = clientId
 }

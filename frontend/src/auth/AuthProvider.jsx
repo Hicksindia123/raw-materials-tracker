@@ -50,10 +50,16 @@ export function AuthProvider({ children }) {
         tokenRef.current = token
         setState({ status: 'signedIn', token, user, error: null, notice: null })
       } catch (err) {
+        console.error('[auth] whoami failed:', err?.code, err?.message)
         if (err instanceof ApiError && err.code === 'UNAUTHENTICATED') {
           endSession(err.message)
         } else if (!silent) {
-          setState((s) => ({ ...s, status: 'error', error: err.message || 'Something went wrong.' }))
+          setState((s) => ({
+            ...s,
+            status: 'error',
+            error: err.message || 'Something went wrong.',
+            errorCode: err.code || 'INTERNAL',
+          }))
         }
         // A failed silent refresh keeps the old token; the next call will surface any problem.
       }
@@ -130,6 +136,7 @@ export function AuthProvider({ children }) {
       user: state.user,
       notice: state.notice,
       error: state.error,
+      errorCode: state.errorCode ?? null,
       gisReady,
       gisError,
       call,

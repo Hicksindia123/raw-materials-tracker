@@ -4,10 +4,18 @@ import { useAuth } from '../auth/AuthContext'
 import { renderGoogleButton } from '../auth/google'
 import { homeFor } from '../auth/roles'
 import { Spinner } from '../components/FullPage'
-import { card } from '../components/ui'
+import { btn, card } from '../components/ui'
+
+/** What an admin should check for each kind of sign-in failure. */
+const ERROR_HINTS = {
+  CONFIG: 'Backend setup problem. In Apps Script → Project Settings → Script properties, check that CLIENT_ID exactly matches the app\'s Client ID. No redeploy is needed after changing it.',
+  INTERNAL: 'The backend hit an unexpected error. Details are in Apps Script → Executions.',
+  NETWORK: 'Check your internet connection. If it keeps happening, check the Web App deployment is set to "Anyone".',
+  BUSY: 'The server is busy. Wait a moment and try again.',
+}
 
 export function SignInPage() {
-  const { status, user, notice, gisReady, gisError } = useAuth()
+  const { status, user, notice, error, errorCode, gisReady, gisError, retry, signOut } = useAuth()
   const buttonRef = useRef(null)
 
   useEffect(() => {
@@ -27,6 +35,18 @@ export function SignInPage() {
           <p role="alert" className="mt-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
             {notice}
           </p>
+        )}
+
+        {status === 'error' && (
+          <div role="alert" className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-left text-sm text-red-900">
+            <p className="font-semibold">Sign-in failed{errorCode ? ` (${errorCode})` : ''}</p>
+            <p className="mt-1">{error}</p>
+            {ERROR_HINTS[errorCode] && <p className="mt-2 text-red-800">{ERROR_HINTS[errorCode]}</p>}
+            <div className="mt-3 flex gap-2">
+              <button type="button" onClick={retry} className={btn.primary}>Try again</button>
+              <button type="button" onClick={signOut} className={btn.secondary}>Use another account</button>
+            </div>
+          </div>
         )}
 
         <div className="mt-8 flex min-h-11 flex-col items-center justify-center gap-3">

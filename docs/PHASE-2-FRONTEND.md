@@ -50,6 +50,19 @@ sign-in from the origins listed on your OAuth client. The dev server refuses to 
 To test another role without a second Google account, temporarily change your own row in the Users tab (or add a second
 row for your email with another role). Remember that only the backend's check is real security. These redirects are tidiness.
 
+## Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| You pick your account in Google's window, it closes, and you're back on the sign-in card. The console shows *"Cross-Origin-Opener-Policy policy would block the window.postMessage call"* | The pop-up couldn't hand the token back to the page. Fixed: the button uses FedCM (Chrome's own sign-in dialog) and the dev server sends `Cross-Origin-Opener-Policy: same-origin-allow-popups`. Restart `npm run dev` after pulling, then hard-refresh with **Ctrl+Shift+R**. |
+| Red box **"Sign-in failed (CONFIG)"** | The backend's `CLIENT_ID` script property is missing or different from `.env.local`. |
+| Amber note *"issued for a different app"* | Same as above: the two Client IDs don't match exactly. |
+| *"No access yet"* | The email isn't in the Users tab, or `active` isn't TRUE. |
+| The Google button never appears | `http://localhost:5173` is missing from the OAuth client's Authorized JavaScript origins (changes can take a few minutes). |
+
+The browser console (F12) logs `[auth] Google credential received` when Google hands over a token, and
+`[auth] whoami failed: <code>` if the backend refuses it. Those two lines show which side a problem is on.
+
 ## Commands
 
 | Command | What it does |

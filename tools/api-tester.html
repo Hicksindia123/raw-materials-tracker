@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RMT API tester</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; max-width: 780px; margin: 2rem auto; padding: 0 1rem; color: #1f2937; }
+    h1 { font-size: 1.4rem; margin-bottom: .25rem; }
+    label { display: block; margin: .9rem 0 .3rem; font-weight: 600; }
+    input, select, textarea { width: 100%; box-sizing: border-box; padding: .5rem; font: inherit; border: 1px solid #cbd5e1; border-radius: 6px; }
+    textarea { font-family: ui-monospace, Consolas, monospace; min-height: 110px; }
+    button { margin-top: .8rem; padding: .55rem 1rem; border: 0; border-radius: 6px; background: #2563eb; color: #fff; font: inherit; cursor: pointer; }
+    button.secondary { background: #475569; }
+    button:disabled { background: #94a3b8; cursor: not-allowed; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 1rem; border-radius: 6px; overflow: auto; white-space: pre-wrap; min-height: 3rem; }
+    .muted { color: #64748b; }
+    .row { display: flex; gap: .5rem; flex-wrap: wrap; }
+  </style>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+  <h1>RMT API tester</h1>
+  <p class="muted">
+    A development tool for checking the Apps Script backend before the React app exists.
+    Serve this folder on <code>http://localhost:5173</code> (that origin must be listed in your OAuth client),
+    sign in with Google, and call any action. Nothing secret is stored: the Client ID and URL are saved in this browser only.
+  </p>
+
+  <label for="cid">OAuth Client ID</label>
+  <input id="cid" placeholder="1234…apps.googleusercontent.com" autocomplete="off">
+  <label for="url">Apps Script /exec URL</label>
+  <input id="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+  <button id="load">Save and show the sign-in button</button>
+
+  <div id="gbtn" style="margin-top:1rem"></div>
+  <p id="who" class="muted">Not signed in.</p>
+
+  <label for="action">Action</label>
+  <select id="action"></select>
+  <label for="payload">Payload (JSON)</label>
+  <textarea id="payload">{}</textarea>
+  <div class="row">
+    <button id="send" disabled>Send as me</button>
+    <button id="fake" class="secondary">Send with a fake token (deny test)</button>
+  </div>
+
+  <label>Response</label>
+  <pre id="out">—</pre>
+
+  <script>
+    const EXAMPLES = {
+      whoami: {},
+      listProducts: {},
+      listMaterials: { variant: '401R' },
+      getReplacementStock: { variant: '401R' },
+      addReplacementEntry: { variant: '401R', material_id: 'M-401R-BODY', direction: 'IN', qty: 10, note: 'test' },
+      reverseReplacementEntry: { entry_id: '' },
+      getProductionStock: { variant: '401R' },
+      submitProductionCount: { variant: '401R', counts: [{ material_id: 'M-401R-BODY', on_hand_qty: 180 }] },
+      listTargets: {},
+      setTarget: { variant: '401R', units: 400 },
+      computeShortage: { variant: '401R' },
+      generateOrders: { variant: '401R' },
+      listOrders: {},
+      updateOrderStatus: { order_id: '', fields: { status: 'Order placed', supplier: '' } },
+      receiveGoods: { order_id: '', qty: 1 },
+      handoverToProduction: { variant: '401R' },
+      listUsers: {},
+      upsertUser: { email: '', name: '', role: 'Production', active: true },
+      upsertProduct: { category: 'Digital Thermometer', variant: '', active: true },
+      upsertMaterial: { variant: '401R', material_name: '', unit_per_product: 1, active: true }
+    };
+
+    const $ = id => document.getElementById(id);
+    let token = null;
+
+    $('cid').value = localStorage.getItem('rmt_cid') || '';
+    $('url').value = localStorage.getItem('rmt_url') || '';
+    for (const a of Object.keys(EXAMPLES)) $('action').add(new Option(a, a));
+    $('action').onchange = () => { $('payload').value = JSON.stringify(EXAMPLES[$('action').value], null, 2); };
+    $('action').onchange();
+
+    $('load').onclick = () => {
+      const cid = $('cid').value.trim();
+      localStorage.setItem('rmt_cid', cid);
+      localStorage.setItem('rmt_url', $('url').value.trim());
+      if (!cid) { $('who').textContent = 'Enter the Client ID first.'; return; }
+      if (!window.google || !google.accounts || !google.accounts.id) {
+        $('who').textContent = 'The Google sign-in script has not loaded yet. Try again in a second.';
+        return;
+      }
+      google.accounts.id.initialize({
+        client_id: cid,
+        callback: (resp) => {
+          token = resp.credential;
+          const claims = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+          $('who').textContent = `Signed in as ${claims.email}. Token expires at ${new Date(claims.exp * 1000).toLocaleTimeString()}.`;
+          $('send').disabled = false;
+        }
+      });
+      google.accounts.id.renderButton($('gbtn'), { theme: 'outline', size: 'large' });
+    };
+
+    async function call(tok) {
+      let payload;
+      try { payload = JSON.parse($('payload').value || '{}'); }
+      catch { $('out').textContent = 'The payload is not valid JSON.'; return; }
+
+      const url = $('url').value.trim();
+      localStorage.setItem('rmt_url', url);
+      if (!url) { $('out').textContent = 'Enter the /exec URL first.'; return; }
+
+      $('out').textContent = 'Calling…';
+      const t0 = performance.now();
+      try {
+        // text/plain avoids the CORS preflight that Apps Script cannot answer.
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: $('action').value, token: tok, payload })
+        });
+        const data = await res.json();
+        $('out').textContent = `${Math.round(performance.now() - t0)} ms\n\n` + JSON.stringify(data, null, 2);
+      } catch (e) {
+        $('out').textContent = `Request failed: ${e.message}\n\nCheck the /exec URL, and that the deployment's access is set to "Anyone".`;
+      }
+    }
+
+    $('send').onclick = () => call(token);
+    $('fake').onclick = () => call('fake.token.for-the-deny-test-0000000000');
+  </script>
+</body>
+</html>

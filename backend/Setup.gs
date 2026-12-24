@@ -1,5 +1,5 @@
 /**
- * Raw Materials Tracking System — Phase 0 sheet setup.
+ * Raw Materials Tracking System — sheet setup (Phase 0) and shared schema.
  *
  * HOW TO USE
  *   1. Open your Google Sheet → Extensions → Apps Script.
@@ -7,21 +7,27 @@
  *   3. In the function dropdown pick `setupSheets` → Run. Approve the permission prompt.
  *   4. (Optional, for testing) Run `seedSampleData` to load the 401R worked example.
  *
- * Safe to re-run: it creates missing tabs and fills an empty header row, but never
- * deletes or overwrites rows that already hold data.
+ * Safe to re-run: it creates missing tabs, fills an empty header row and appends new
+ * trailing columns when the schema grows, but never deletes or overwrites data rows.
+ *
+ * Code.gs (the backend) reads SCHEMA, ROLES, DIRECTIONS, ORDER_STATUSES and TEXT_COLUMNS
+ * from this file, so keep both files in the same Apps Script project.
  */
 
-/** The data model from the Build Plan, Section 3. Order = order of tabs in the Sheet. */
+/** The data model. Order = order of tabs in the Sheet. New columns go at the END only. */
 var SCHEMA = {
   Users:             ['email', 'name', 'role', 'active'],
   Products:          ['product_id', 'category', 'variant', 'active'],
   Materials:         ['material_id', 'variant', 'material_name', 'unit_per_product', 'active'],
-  ReplacementLedger: ['entry_id', 'timestamp', 'email', 'variant', 'material_id', 'direction', 'qty', 'note'],
+  ReplacementLedger: ['entry_id', 'timestamp', 'email', 'variant', 'material_id', 'direction', 'qty', 'note',
+                      'reverses'],
   ProductionCount:   ['entry_id', 'timestamp', 'email', 'variant', 'material_id', 'on_hand_qty', 'is_opening'],
   Targets:           ['target_id', 'variant', 'target_units', 'active'],
   Orders:            ['order_id', 'created_at', 'material_id', 'order_qty', 'status', 'supplier',
-                      'pi_no', 'pi_url', 'dispatch_date', 'expected_shipment', 'note', 'updated_by'],
-  OrderReceipts:     ['receipt_id', 'order_id', 'material_id', 'received_qty', 'received_at', 'received_by']
+                      'pi_no', 'pi_url', 'dispatch_date', 'expected_shipment', 'note', 'updated_by',
+                      'updated_at'],
+  OrderReceipts:     ['receipt_id', 'order_id', 'material_id', 'received_qty', 'received_at', 'received_by',
+                      'handed_over_at']
 };
 
 var ROLES = ['Admin', 'Replacement', 'Production', 'Purchase'];
@@ -35,7 +41,8 @@ var ORDER_STATUSES = ['New', 'Order placed', 'Unable to get parts', 'PI received
  */
 var TEXT_COLUMNS = ['email', 'product_id', 'material_id', 'variant', 'entry_id', 'target_id',
                     'order_id', 'receipt_id', 'timestamp', 'created_at', 'received_at',
-                    'dispatch_date', 'expected_shipment', 'pi_no'];
+                    'dispatch_date', 'expected_shipment', 'pi_no', 'reverses', 'updated_at',
+                    'handed_over_at'];
 
 var BOOLEAN_COLUMNS = ['active', 'is_opening'];
 
@@ -53,27 +60,38 @@ function setupSheets() {
       created = true;
     }
 
-    var firstRow = sheet.getRange(1, 1, 1, headers.length).getValues()[0];
-    var rowIsEmpty = firstRow.every(function (v) { return v === '' || v === null; });
+    if (sheet.getMaxColumns() < headers.length) {
+      sheet.insertColumnsAfter(sheet.getMaxColumns(), headers.length - sheet.getMaxColumns());
+    }
 
-    if (rowIsEmpty) {
-      sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
-    } else if (firstRow.join('|') !== headers.join('|')) {
-      report.push('⚠ ' + tabName + ': row 1 already has different headers — left untouched. ' +
+    var existing = sheet.getRange(1, 1, 1, sheet.getMaxColumns()).getValues()[0]
+      .map(function (v) { return String(v).trim(); });
+    while (existing.length && existing[existing.length - 1] === '') existing.pop();
+
+    var isPrefix = existing.length <= headers.length &&
+      existing.every(function (h, i) { return h === headers[i]; });
+
+    if (!isPrefix) {
+      report.push('⚠ ' + tabName + ': row 1 has different headers, so it was left untouched. ' +
                   'Expected: ' + headers.join(', '));
       return;
     }
 
+    var added = headers.length - existing.length;
+    if (added > 0) sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+
     formatSheet_(sheet, headers);
-    report.push((created ? '✔ created ' : '✔ checked ') + tabName);
+
+    if (created) report.push('✔ created ' + tabName);
+    else if (added > 0 && existing.length > 0) report.push('✔ upgraded ' + tabName + ' (+' + added + ' column)');
+    else report.push('✔ checked ' + tabName);
   });
 
   removeDefaultSheet_(ss);
   var adminNote = seedFirstAdmin_(ss);
   if (adminNote) report.push(adminNote);
 
-  Logger.log(report.join('\n'));
-  SpreadsheetApp.getUi().alert('Setup complete\n\n' + report.join('\n'));
+  notify_('Setup complete', report);
 }
 
 function formatSheet_(sheet, headers) {
@@ -130,63 +148,73 @@ function seedFirstAdmin_(ss) {
   if (users.getLastRow() > 1) return null;
 
   var email = Session.getActiveUser().getEmail();
-  if (!email) return '⚠ Could not read your email — add yourself to Users as Admin by hand.';
+  if (!email) return '⚠ Could not read your email. Add yourself to Users as Admin by hand.';
 
-  users.appendRow([email.toLowerCase(), 'Owner', 'Admin', 'TRUE']);
+  users.appendRow([email.toLowerCase(), 'Owner', 'Admin', true]);
   return '✔ added ' + email + ' to Users as Admin';
 }
 
 /**
  * OPTIONAL: loads the worked example from the Build Plan (Digital Thermometer → 401R,
- * five material heads, target 400) so Phase 1 has something to calculate against.
+ * five material heads, target 400) so the backend has something to calculate against.
  * Only adds rows to tabs that are still empty. Delete the rows before going live.
  */
 function seedSampleData() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var now = new Date().toISOString();
+  var now = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd'T'HH:mm:ssXXX");
   var me = Session.getActiveUser().getEmail().toLowerCase();
 
   appendIfEmpty_(ss, 'Products', [
-    ['P-401R', 'Digital Thermometer', '401R', 'TRUE']
+    ['P-401R', 'Digital Thermometer', '401R', true]
   ]);
 
   appendIfEmpty_(ss, 'Materials', [
-    ['M-401R-PCBS', '401R', 'PCB with Sensor',    1, 'TRUE'],
-    ['M-401R-PCB',  '401R', 'PCB without Sensor', 1, 'TRUE'],
-    ['M-401R-BODY', '401R', 'Body',               1, 'TRUE'],
-    ['M-401R-CAP',  '401R', 'Body-Cap',           1, 'TRUE'],
-    ['M-401R-TIP',  '401R', 'Tip',                2, 'TRUE']
+    ['M-401R-PCBS', '401R', 'PCB with Sensor',    1, true],
+    ['M-401R-PCB',  '401R', 'PCB without Sensor', 1, true],
+    ['M-401R-BODY', '401R', 'Body',               1, true],
+    ['M-401R-CAP',  '401R', 'Body-Cap',           1, true],
+    ['M-401R-TIP',  '401R', 'Tip',                2, true]
   ]);
 
   appendIfEmpty_(ss, 'Targets', [
-    ['T-401R', '401R', 400, 'TRUE']
+    ['T-401R', '401R', 400, true]
   ]);
 
   // Replacement stock (all INs, from 0): 150 / 220 / 100 / 300 / 300
   appendIfEmpty_(ss, 'ReplacementLedger', [
-    ['R-0001', now, me, '401R', 'M-401R-PCBS', 'IN', 150, 'sample opening'],
-    ['R-0002', now, me, '401R', 'M-401R-PCB',  'IN', 220, 'sample opening'],
-    ['R-0003', now, me, '401R', 'M-401R-BODY', 'IN', 100, 'sample opening'],
-    ['R-0004', now, me, '401R', 'M-401R-CAP',  'IN', 300, 'sample opening'],
-    ['R-0005', now, me, '401R', 'M-401R-TIP',  'IN', 300, 'sample opening']
+    ['R-0001', now, me, '401R', 'M-401R-PCBS', 'IN', 150, 'sample opening', ''],
+    ['R-0002', now, me, '401R', 'M-401R-PCB',  'IN', 220, 'sample opening', ''],
+    ['R-0003', now, me, '401R', 'M-401R-BODY', 'IN', 100, 'sample opening', ''],
+    ['R-0004', now, me, '401R', 'M-401R-CAP',  'IN', 300, 'sample opening', ''],
+    ['R-0005', now, me, '401R', 'M-401R-TIP',  'IN', 300, 'sample opening', '']
   ]);
 
   // Production on-hand: 200 / 210 / 180 / 160 / 350
   appendIfEmpty_(ss, 'ProductionCount', [
-    ['C-0001', now, me, '401R', 'M-401R-PCBS', 200, 'TRUE'],
-    ['C-0002', now, me, '401R', 'M-401R-PCB',  210, 'TRUE'],
-    ['C-0003', now, me, '401R', 'M-401R-BODY', 180, 'TRUE'],
-    ['C-0004', now, me, '401R', 'M-401R-CAP',  160, 'TRUE'],
-    ['C-0005', now, me, '401R', 'M-401R-TIP',  350, 'TRUE']
+    ['C-0001', now, me, '401R', 'M-401R-PCBS', 200, true],
+    ['C-0002', now, me, '401R', 'M-401R-PCB',  210, true],
+    ['C-0003', now, me, '401R', 'M-401R-BODY', 180, true],
+    ['C-0004', now, me, '401R', 'M-401R-CAP',  160, true],
+    ['C-0005', now, me, '401R', 'M-401R-TIP',  350, true]
   ]);
 
-  // Expected shortage once Phase 1 exists: PCB with Sensor 50, Body 120, Tip 150.
-  SpreadsheetApp.getUi().alert('Sample 401R data loaded (only into tabs that were empty).');
+  // Expected shortage (run selfTest): PCB with Sensor 50, Body 120, Tip 150.
+  notify_('Sample data', ['Sample 401R data loaded (only into tabs that were empty).']);
 }
 
 function appendIfEmpty_(ss, tabName, rows) {
   var sheet = ss.getSheetByName(tabName);
-  if (!sheet) throw new Error('Run setupSheets first — tab "' + tabName + '" is missing.');
+  if (!sheet) throw new Error('Run setupSheets first: tab "' + tabName + '" is missing.');
   if (sheet.getLastRow() > 1) return;
   sheet.getRange(2, 1, rows.length, rows[0].length).setValues(rows);
+}
+
+/** Logs the lines and, when the Sheet is open, also shows them in a pop-up. */
+function notify_(title, lines) {
+  Logger.log(title + '\n' + lines.join('\n'));
+  try {
+    SpreadsheetApp.getUi().alert(title + '\n\n' + lines.join('\n'));
+  } catch (e) {
+    // No UI available (e.g. the Sheet tab isn't open). The execution log has the result.
+  }
 }

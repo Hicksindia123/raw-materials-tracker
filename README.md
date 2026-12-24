@@ -18,12 +18,14 @@ The browser asks and the Apps Script decides. Every permission check happens in 
 ```
 backend/   Apps Script source (paste into the Sheet's Apps Script editor)
 docs/      Setup guides, one per phase
+tools/     Development helpers (api-tester.html: call the backend from a browser)
+tests/     node tests/backend-harness.js: runs the backend against a mock Sheet (125 checks)
 ```
 
 ## Build progress
 
 - [ ] Phase 0: Google Cloud, OAuth and the Sheet ([guide](docs/PHASE-0-SETUP.md))
-- [ ] Phase 1: Apps Script backend
+- [ ] Phase 1: Apps Script backend ([guide and API reference](docs/PHASE-1-BACKEND.md))
 - [ ] Phase 2: React scaffold, sign-in, role routing
 - [ ] Phase 3: Admin: products, BOM, users
 - [ ] Phase 4: Replacement module

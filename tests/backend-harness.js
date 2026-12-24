@@ -77,6 +77,7 @@ let fetchCount = 0;
 let alerts = [];
 const cacheStore = {};
 let activeUser = OWNER;
+let propStore = { CLIENT_ID };
 const ctx = {
   console,
   SpreadsheetApp: {
@@ -101,7 +102,7 @@ const ctx = {
     DigestAlgorithm: { SHA_256: 'SHA_256' },
   },
   CacheService: { getScriptCache: () => ({ get: k => cacheStore[k] || null, put: (k, v) => { cacheStore[k] = v; } }) },
-  PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k === 'CLIENT_ID' ? CLIENT_ID : null) }) },
+  PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k === 'CLIENT_ID' ? CLIENT_ID : null), getProperties: () => propStore }) },
   LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
   ContentService: {
     MimeType: { JSON: 'json' },
@@ -294,6 +295,20 @@ err('generate without target', call('generateOrders', { variant: '402R' }, A), '
 err('payload array', call('listProducts', [], A), 'BAD_REQUEST');
 check('non-JSON body', JSON.parse(ctx.doPost({ postData: { contents: 'not json' } }).getContent()).error.code === 'BAD_REQUEST');
 check('doGet health', JSON.parse(ctx.doGet().getContent()).ok === true);
+// Client ID lookup
+let health = JSON.parse(ctx.doGet().getContent()).data;
+check('health shows property source', health.client_id_source === 'script property "CLIENT_ID"' && health.version === '1.0.1', health);
+propStore = { ' client_id ': `"${CLIENT_ID}" ` };
+cacheStore && Object.keys(cacheStore).forEach(k => delete cacheStore[k]);
+ok('mistyped property name/value still works', call('whoami', {}, tok(OWNER)));
+propStore = {};
+Object.keys(cacheStore).forEach(k => delete cacheStore[k]);
+health = JSON.parse(ctx.doGet().getContent()).data;
+check('no property → Code.gs default', health.client_id_source === 'Code.gs default' && health.client_id.startsWith('192631701899'), health);
+err('default rejects tokens for another client', call('whoami', {}, tok(OWNER)), 'UNAUTHENTICATED');
+propStore = { CLIENT_ID };
+Object.keys(cacheStore).forEach(k => delete cacheStore[k]);
+
 // Corrupt a header → CONFIG, not INTERNAL
 ss.getSheetByName('Targets').set(1, 2, 'oops');
 err('header drift detected', call('listTargets', {}, A), 'CONFIG');

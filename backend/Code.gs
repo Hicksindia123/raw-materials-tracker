@@ -16,7 +16,7 @@
  * Config: Project Settings → Script properties → CLIENT_ID = your OAuth Client ID.
  */
 
-var API_VERSION = '1.0.0';
+var API_VERSION = '1.0.1';
 var TOKENINFO_URL = 'https://oauth2.googleapis.com/tokeninfo?id_token=';
 var TOKEN_ISSUERS = ['accounts.google.com', 'https://accounts.google.com'];
 var TOKEN_CACHE_SECONDS = 300;
@@ -91,9 +91,16 @@ function doPost(e) {
   }
 }
 
-/** Health check: open the /exec URL in a browser to confirm the deployment is live. No data. */
+/**
+ * Health check: open the /exec URL in a browser to confirm the deployment is live.
+ * Shows which Client ID it checks tokens against (public anyway); no Sheet data.
+ */
 function doGet() {
-  return json_({ ok: true, data: { service: 'raw-materials-tracker', version: API_VERSION, time: nowIso_() } });
+  var cfg = clientIdConfig_();
+  return json_({ ok: true, data: {
+    service: 'raw-materials-tracker', version: API_VERSION, time: nowIso_(),
+    client_id: cfg.id ? cfg.id.slice(0, 16) + '…' : null, client_id_source: cfg.source
+  } });
 }
 
 function parseRequest_(e) {
@@ -152,10 +159,31 @@ function verifyIdToken(token) {
   return email;
 }
 
+/**
+ * The OAuth Client ID tokens must be issued for. It is public (it also ships in the React app),
+ * so a default lives here; a CLIENT_ID script property, if set, overrides it (e.g. for a test copy).
+ */
+var DEFAULT_CLIENT_ID = '192631701899-18524cjion4qq8kc7bnlfl46mo0b5nnk.apps.googleusercontent.com';
+
+/** Returns {id, source}. Tolerates a script-property name typed with odd case, spaces or quotes. */
+function clientIdConfig_() {
+  var props = PropertiesService.getScriptProperties().getProperties() || {};
+  var keys = Object.keys(props);
+  for (var i = 0; i < keys.length; i++) {
+    var normalized = keys[i].replace(/["'\s]/g, '').toUpperCase();
+    if (normalized === 'CLIENT_ID' || normalized === 'CLIENTID') {
+      var value = String(props[keys[i]]).replace(/["'\s]/g, '');
+      if (value) return { id: value, source: 'script property "' + keys[i] + '"' };
+    }
+  }
+  if (DEFAULT_CLIENT_ID) return { id: DEFAULT_CLIENT_ID, source: 'Code.gs default' };
+  return { id: '', source: 'missing' };
+}
+
 function getClientId_() {
-  var id = PropertiesService.getScriptProperties().getProperty('CLIENT_ID');
+  var id = clientIdConfig_().id;
   if (!id) throw apiError_('CONFIG', 'Backend is not configured: add the CLIENT_ID script property.');
-  return id.trim();
+  return id;
 }
 
 /** Active roles for an email. One email may hold several roles (one Users row per role). */
@@ -1008,8 +1036,8 @@ function sha256_(text) {
 function selfTest() {
   var lines = [];
 
-  var cid = PropertiesService.getScriptProperties().getProperty('CLIENT_ID');
-  lines.push(cid ? '✔ CLIENT_ID script property is set' : '✘ CLIENT_ID script property is missing');
+  var cfg = clientIdConfig_();
+  lines.push(cfg.id ? '✔ Client ID is set (from ' + cfg.source + ')' : '✘ Client ID is missing');
 
   var fake = JSON.stringify({ action: 'whoami', token: 'fake.token.for-the-deny-test-0000000000' });
   var res = JSON.parse(doPost({ postData: { contents: fake } }).getContent());

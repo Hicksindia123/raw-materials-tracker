@@ -1,0 +1,5 @@
+# clasp pushes ONLY these files; the remote project's contents are replaced by them.
+**/**
+!Code.gs
+!Setup.gs
+!appsscript.json

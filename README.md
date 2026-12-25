@@ -23,6 +23,18 @@ tools/     Development helpers (api-tester.html: call the backend from a browser
 tests/     node tests/backend-harness.js: runs the backend against a mock Sheet (125 checks)
 ```
 
+## Deploying the backend
+
+The Apps Script project is linked with [clasp](https://github.com/google/clasp) (`backend/.clasp.json`).
+From the project root, logged in to clasp as the Sheet owner:
+
+```
+node scripts/deploy-backend.mjs "what changed"
+```
+
+This pushes `Code.gs`, `Setup.gs` and `appsscript.json`, creates a new version, moves the existing Web App
+deployment (`backend/deployment.json`) to it so the `/exec` URL never changes, and checks the live version.
+
 ## Build progress
 
 - [ ] Phase 0: Google Cloud, OAuth and the Sheet ([guide](docs/PHASE-0-SETUP.md))

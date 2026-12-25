@@ -2,7 +2,7 @@ import { NavLink, Outlet } from 'react-router'
 import { PageHeader } from '../../components/AppShell'
 
 const TABS = [
-  { to: '/admin', label: 'Overview', end: true },
+  { to: '/admin', label: 'Shortage', end: true },
   { to: '/admin/products', label: 'Products & BOM' },
   { to: '/admin/users', label: 'Users' },
 ]

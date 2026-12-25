@@ -14,7 +14,7 @@ export function useApiData(action, payload = {}, { enabled = true } = {}) {
   const dataKey = `${action}|${payloadKey}`
   const [nonce, setNonce] = useState(0)
   const requestKey = `${dataKey}|${nonce}`
-  const [result, setResult] = useState({ requestKey: null, dataKey: null, data: null, error: null })
+  const [result, setResult] = useState({ requestKey: null, dataKey: null, data: null, error: null, receivedAt: null })
 
   useEffect(() => {
     if (!enabled) return undefined
@@ -23,10 +23,15 @@ export function useApiData(action, payload = {}, { enabled = true } = {}) {
       .then(() => call(action, JSON.parse(payloadKey)))
       .then(
       (data) => {
-        if (!ignore) setResult({ requestKey, dataKey, data, error: null })
+        if (!ignore) setResult({ requestKey, dataKey, data, error: null, receivedAt: new Date() })
       },
       (error) => {
-        if (!ignore) setResult((r) => ({ requestKey, dataKey, data: r.dataKey === dataKey ? r.data : null, error }))
+        if (!ignore) {
+          setResult((r) => {
+            const keep = r.dataKey === dataKey
+            return { requestKey, dataKey, data: keep ? r.data : null, error, receivedAt: keep ? r.receivedAt : null }
+          })
+        }
       },
     )
     return () => {
@@ -43,6 +48,8 @@ export function useApiData(action, payload = {}, { enabled = true } = {}) {
   const current = result.dataKey === dataKey
   return {
     data: current ? result.data : null,
+    /** When the current data arrived from the server (Date), for "updated at" labels. */
+    receivedAt: current ? result.receivedAt : null,
     error: result.requestKey === requestKey ? result.error : null,
     loading: enabled && result.requestKey !== requestKey,
     setData,

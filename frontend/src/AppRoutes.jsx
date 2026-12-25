@@ -2,8 +2,8 @@ import { Navigate, Route, Routes } from 'react-router'
 import { RequireAuth, RequireRole, RoleRedirect } from './auth/guards'
 import { AppShell } from './components/AppShell'
 import { AdminLayout } from './pages/admin/AdminLayout'
-import { AdminOverview } from './pages/admin/AdminOverview'
 import { ProductsPage } from './pages/admin/ProductsPage'
+import { ShortagePage } from './pages/admin/ShortagePage'
 import { UsersPage } from './pages/admin/UsersPage'
 import { NoAccessPage } from './pages/NoAccessPage'
 import { ProductionHome } from './pages/production/ProductionHome'
@@ -24,7 +24,7 @@ export function AppRoutes() {
         <Route element={<AppShell />}>
           <Route index element={<RoleRedirect />} />
           <Route path="/admin" element={<RequireRole role="Admin"><AdminLayout /></RequireRole>}>
-            <Route index element={<AdminOverview />} />
+            <Route index element={<ShortagePage />} />
             <Route path="products" element={<ProductsPage />} />
             <Route path="users" element={<UsersPage />} />
           </Route>

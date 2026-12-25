@@ -94,14 +94,6 @@ beforeEach(() => {
   backend = fakeBackend()
 })
 
-describe('Admin overview', () => {
-  it('links to Products & BOM and Users', async () => {
-    renderAdmin('/admin')
-    expect(screen.getByRole('link', { name: /Products & BOM.*variants/i })).toHaveAttribute('href', '/admin/products')
-    expect(screen.getByRole('navigation', { name: 'Admin sections' })).toBeInTheDocument()
-  })
-})
-
 describe('Products & BOM', () => {
   it('lists active products and opens the first one with its materials', async () => {
     renderAdmin('/admin/products')

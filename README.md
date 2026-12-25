@@ -46,7 +46,7 @@ deployment (`backend/deployment.json`) to it so the `/exec` URL never changes, a
 - [ ] Phase 6: Shortage dashboard and order generation ([guide](docs/PHASE-6-SHORTAGE.md))
 - [ ] Phase 7: Purchase pipeline ([guide](docs/PHASE-7-PURCHASE.md))
 - [ ] Phase 8: Receiving and hand-over ([guide](docs/PHASE-8-RECEIVING.md))
-- [ ] Phase 9: Deploy to GitHub Pages and harden
+- [ ] Phase 9: Deploy to GitHub Pages and harden ([guide](docs/PHASE-9-DEPLOY.md))
 
 ## Security rule
 

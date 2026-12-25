@@ -8,6 +8,8 @@ dist-ssr/
 .env
 .env.*
 !.env.example
+# Public build config (Client ID + /exec URL, both public by design)
+!/frontend/.env.production
 
 # Google credentials — must NEVER be committed (see Build Plan, Section 1)
 client_secret*.json

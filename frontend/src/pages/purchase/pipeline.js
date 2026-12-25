@@ -39,4 +39,8 @@ export const STATUS_STYLE = {
 /** Orders that left the manual pipeline can't be dragged or moved by hand. */
 export const isLocked = (order) => order.status === STATUS.RECEIVED || order.status === STATUS.HANDED
 
+/** Goods can be received once an order is placed, until nothing is outstanding. */
+export const canReceive = (order) =>
+  ![STATUS.NEW, STATUS.UNABLE, STATUS.HANDED].includes(order.status) && order.outstanding_qty > 0
+
 export const EDITABLE_FIELDS = ['status', 'supplier', 'pi_no', 'pi_url', 'dispatch_date', 'expected_shipment', 'note']

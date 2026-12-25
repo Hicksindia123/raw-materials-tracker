@@ -3,11 +3,12 @@ import { useAuth } from '../../auth/AuthContext'
 import { PageHeader } from '../../components/AppShell'
 import { ErrorBlock, LoadingBlock } from '../../components/controls'
 import { Dialog } from '../../components/Dialog'
+import { NumberPadDialog } from '../../components/NumberPadDialog'
 import { btn, input, label } from '../../components/ui'
 import { formatQty, formatWhen } from '../../lib/format'
 import { useApiData } from '../../lib/useApiData'
 import { useSaver } from '../../lib/useSaver'
-import { ALL_STATUSES, EDITABLE_FIELDS, MANUAL_STATUSES, NEXT_STEP, STATUS, STATUS_STYLE, isLocked } from './pipeline'
+import { ALL_STATUSES, EDITABLE_FIELDS, MANUAL_STATUSES, NEXT_STEP, STATUS, STATUS_STYLE, canReceive, isLocked } from './pipeline'
 
 const CLOSED_SHOWN = 10
 const byNewest = (a, b) => String(b.updated_at || b.created_at).localeCompare(String(a.updated_at || a.created_at))
@@ -18,6 +19,7 @@ export function PurchaseHome() {
   const board = useApiData('listOrders', {})
   const [variant, setVariant] = useState('All')
   const [editing, setEditing] = useState(null) // { order, status, focus }
+  const [receiving, setReceiving] = useState(null) // order
 
   const statuses = board.data?.statuses ?? ALL_STATUSES
   const manual = board.data?.manual_statuses ?? MANUAL_STATUSES
@@ -47,6 +49,19 @@ export function PurchaseHome() {
 
   const move = (order, status) =>
     update(order, { status }, `${order.material_name} moved to ${status}`)
+
+  /** Records a (possibly partial) delivery. The order sits in Goods received until Admin hands it over. */
+  function receive(order, qty) {
+    setReceiving(null)
+    const left = Math.max(0, Math.round((order.outstanding_qty - qty) * 1000) / 1000)
+    save({
+      apply: () =>
+        swap({ ...order, status: STATUS.RECEIVED, received_qty: order.received_qty + qty, outstanding_qty: left }),
+      request: () => call('receiveGoods', { order_id: order.order_id, qty }),
+      rollback: () => swap(order),
+      success: `Received ${formatQty(qty)} ${order.material_name}${left > 0 ? ` · ${formatQty(left)} still to come` : ' · order complete'}`,
+    }).then((res) => res.ok && res.data && swap(res.data))
+  }
 
   return (
     <>
@@ -91,9 +106,25 @@ export function PurchaseHome() {
               orders={shown}
               onMove={move}
               onOpen={(order, step) => setEditing({ order, status: step?.to ?? order.status, focus: step?.focus })}
+              onReceive={setReceiving}
             />
           )}
         </>
+      )}
+
+      {receiving && (
+        <NumberPadDialog
+          title={`Receive ${receiving.material_name}`}
+          subtitle={`Ordered ${formatQty(receiving.order_qty)} · received ${formatQty(receiving.received_qty)} · ${formatQty(receiving.outstanding_qty)} to come`}
+          tone="in"
+          max={receiving.outstanding_qty}
+          showNote={false}
+          maxNoun="still to come"
+          quickFill={{ label: `All ${formatQty(receiving.outstanding_qty)}`, value: receiving.outstanding_qty }}
+          confirmLabel={(q) => `Receive ${formatQty(q)}`}
+          onConfirm={(q) => receive(receiving, q)}
+          onClose={() => setReceiving(null)}
+        />
       )}
 
       {editing && (
@@ -114,7 +145,7 @@ export function PurchaseHome() {
   )
 }
 
-function Board({ statuses, manual, orders, onMove, onOpen }) {
+function Board({ statuses, manual, orders, onMove, onOpen, onReceive }) {
   const [dragOver, setDragOver] = useState(null)
   const dragged = useRef(null)
 
@@ -161,6 +192,7 @@ function Board({ statuses, manual, orders, onMove, onOpen }) {
                     manual={manual}
                     onMove={onMove}
                     onOpen={onOpen}
+                    onReceive={onReceive}
                     onDragStart={() => (dragged.current = o)}
                     onDragEnd={() => {
                       dragged.current = null
@@ -181,12 +213,13 @@ function Board({ statuses, manual, orders, onMove, onOpen }) {
   )
 }
 
-function OrderCard({ order, manual, onMove, onOpen, onDragStart, onDragEnd }) {
+function OrderCard({ order, manual, onMove, onOpen, onReceive, onDragStart, onDragEnd }) {
   const locked = isLocked(order)
   const step = NEXT_STEP[order.status]
   const unable = order.status === STATUS.UNABLE
   const received = order.received_qty > 0
   const pct = Math.min(100, Math.round((order.received_qty / (order.order_qty || 1)) * 100))
+  const receivable = canReceive(order)
 
   return (
     <li
@@ -244,6 +277,13 @@ function OrderCard({ order, manual, onMove, onOpen, onDragStart, onDragEnd }) {
       )}
 
       {unable && <p className="mt-2 text-xs font-medium text-amber-800">Stalled: retry with this or another supplier.</p>}
+      {order.status === STATUS.RECEIVED && (
+        <p className="mt-2 text-xs font-medium text-emerald-800">
+          {order.outstanding_qty > 0
+            ? `${formatQty(order.outstanding_qty)} still to come`
+            : 'Fully received: waiting for Admin to hand over to production.'}
+        </p>
+      )}
 
       <div className="mt-3 flex flex-wrap gap-2">
         {step && (
@@ -253,6 +293,19 @@ function OrderCard({ order, manual, onMove, onOpen, onDragStart, onDragEnd }) {
             className="min-h-11 flex-1 rounded-full bg-brand-700 px-3 text-sm font-medium text-white hover:bg-brand-800"
           >
             {step.label}
+          </button>
+        )}
+        {receivable && (
+          <button
+            type="button"
+            onClick={() => onReceive(order)}
+            className={
+              step
+                ? 'min-h-11 rounded-full border border-emerald-700 px-3 text-sm font-medium text-emerald-800 hover:bg-emerald-50'
+                : 'min-h-11 flex-1 rounded-full bg-emerald-700 px-3 text-sm font-medium text-white hover:bg-emerald-800'
+            }
+          >
+            Receive goods
           </button>
         )}
         <button type="button" onClick={() => onOpen(order)} className="min-h-11 rounded-full border border-slate-300 px-3 text-sm font-medium text-slate-700 hover:bg-slate-100">

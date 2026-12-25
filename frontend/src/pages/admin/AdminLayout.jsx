@@ -3,6 +3,7 @@ import { PageHeader } from '../../components/AppShell'
 
 const TABS = [
   { to: '/admin', label: 'Shortage', end: true },
+  { to: '/admin/stock', label: 'Stock & hand-over' },
   { to: '/admin/products', label: 'Products & BOM' },
   { to: '/admin/users', label: 'Users' },
 ]

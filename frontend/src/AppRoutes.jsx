@@ -4,6 +4,7 @@ import { AppShell } from './components/AppShell'
 import { AdminLayout } from './pages/admin/AdminLayout'
 import { ProductsPage } from './pages/admin/ProductsPage'
 import { ShortagePage } from './pages/admin/ShortagePage'
+import { StockPage } from './pages/admin/StockPage'
 import { UsersPage } from './pages/admin/UsersPage'
 import { NoAccessPage } from './pages/NoAccessPage'
 import { ProductionHome } from './pages/production/ProductionHome'
@@ -25,6 +26,7 @@ export function AppRoutes() {
           <Route index element={<RoleRedirect />} />
           <Route path="/admin" element={<RequireRole role="Admin"><AdminLayout /></RequireRole>}>
             <Route index element={<ShortagePage />} />
+            <Route path="stock" element={<StockPage />} />
             <Route path="products" element={<ProductsPage />} />
             <Route path="users" element={<UsersPage />} />
           </Route>

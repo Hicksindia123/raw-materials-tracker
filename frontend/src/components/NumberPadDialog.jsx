@@ -9,7 +9,7 @@ const MAX_DIGITS = 8
  * A bottom-sheet number pad for quick quantity entry on phones (big keys, no typing needed).
  * A physical keyboard also works: digits, ".", Backspace, Enter to confirm, Esc to close.
  */
-export function NumberPadDialog({ title, subtitle, tone = 'in', max, confirmLabel, onConfirm, onClose }) {
+export function NumberPadDialog({ title, subtitle, tone = 'in', max, confirmLabel, onConfirm, onClose, showNote = true, quickFill, maxNoun = 'in stock' }) {
   const [value, setValue] = useState('')
   const [note, setNote] = useState('')
   const panelRef = useRef(null)
@@ -84,7 +84,7 @@ export function NumberPadDialog({ title, subtitle, tone = 'in', max, confirmLabe
           {value || '0'}
         </output>
         <p className={`mt-1 h-5 text-right text-sm ${overMax ? 'text-red-700' : 'text-slate-500'}`}>
-          {max !== undefined && (overMax ? `Only ${formatQty(max)} in stock` : `Max ${formatQty(max)}`)}
+          {max !== undefined && (overMax ? `Only ${formatQty(max)} ${maxNoun}` : `Max ${formatQty(max)}`)}
         </p>
 
         <div className="mt-2 grid grid-cols-3 gap-2">
@@ -101,14 +101,26 @@ export function NumberPadDialog({ title, subtitle, tone = 'in', max, confirmLabe
           ))}
         </div>
 
-        <input
-          aria-label="Note (optional)"
-          placeholder="Note (optional)"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          maxLength={200}
-          className={`${input} mt-3`}
-        />
+        {quickFill && (
+          <button
+            type="button"
+            onClick={() => setValue(String(quickFill.value))}
+            className="mt-2 min-h-11 w-full rounded-2xl border border-slate-300 text-sm font-medium text-slate-800 hover:bg-slate-100"
+          >
+            {quickFill.label}
+          </button>
+        )}
+
+        {showNote && (
+          <input
+            aria-label="Note (optional)"
+            placeholder="Note (optional)"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            maxLength={200}
+            className={`${input} mt-3`}
+          />
+        )}
 
         <button
           type="button"

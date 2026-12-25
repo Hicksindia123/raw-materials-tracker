@@ -23,6 +23,7 @@ function fakeBackend() {
     order('O-2', 'Body', STATUS.PLACED, { supplier: 'Acme' }),
     order('O-3', 'PCB with Sensor', STATUS.UNABLE, { note: 'out of stock' }),
     order('O-4', 'Cuff', STATUS.RECEIVED, { variant: 'BP1', received_qty: 60, outstanding_qty: 40 }),
+    order('O-5', 'Body-Cap', STATUS.EXPECTED, { order_qty: 80, outstanding_qty: 80, supplier: 'Acme' }),
   ]
   const failNext = {}
   const call = vi.fn(async (action, p = {}) => {
@@ -40,6 +41,12 @@ function fakeBackend() {
         if (p.fields.status && o.status === STATUS.RECEIVED) throw new ApiError('CONFLICT', 'cannot move back')
         if (p.fields.pi_url && !/^https:\/\//.test(p.fields.pi_url)) throw new ApiError('BAD_REQUEST', 'pi_url must be https')
         Object.assign(o, p.fields, { updated_by: ME, updated_at: '2026-12-25T12:00:00+05:30' })
+        return { ...o }
+      }
+      case 'receiveGoods': {
+        const o = orders.find((x) => x.order_id === p.order_id)
+        if (p.qty > o.outstanding_qty) throw new ApiError('CONFLICT', `Only ${o.outstanding_qty} is still outstanding on this order.`)
+        Object.assign(o, { status: STATUS.RECEIVED, received_qty: o.received_qty + p.qty, outstanding_qty: o.outstanding_qty - p.qty })
         return { ...o }
       }
       default:
@@ -82,7 +89,7 @@ describe('Purchase board', () => {
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent.replace(/\d+$/, ''))).toEqual(ALL_STATUSES)
     expect(within(column(STATUS.NEW)).getByText('Tip')).toBeInTheDocument()
     expect(within(column(STATUS.PLACED)).getByText('Acme')).toBeInTheDocument()
-    expect(screen.getByText('4 open orders')).toBeInTheDocument()
+    expect(screen.getByText('5 open orders')).toBeInTheDocument()
   })
 
   it('advances a card one step through the details dialog, focusing the relevant field', async () => {
@@ -194,6 +201,57 @@ describe('Purchase board', () => {
     await userEvent.click(await within(await screen.findByRole('listitem', { name: /^Tip, / })).findByRole('button', { name: 'Details' }))
     await userEvent.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('receives a partial delivery, keeping the order open for the rest', async () => {
+    renderBoard()
+    const cap = await screen.findByRole('listitem', { name: /^Body-Cap, / })
+    await userEvent.click(within(cap).getByRole('button', { name: 'Receive goods' }))
+    const pad = screen.getByRole('dialog', { name: 'Receive Body-Cap' })
+    expect(within(pad).getByText('Ordered 80 · received 0 · 80 to come')).toBeInTheDocument()
+    expect(within(pad).queryByLabelText('Note (optional)')).not.toBeInTheDocument()
+
+    for (const d of ['5', '0']) await userEvent.click(within(pad).getByRole('button', { name: d }))
+    await userEvent.click(within(pad).getByRole('button', { name: 'Receive 50' }))
+
+    expect(await screen.findByText('Received 50 Body-Cap · 30 still to come')).toBeInTheDocument()
+    const moved = within(column(STATUS.RECEIVED)).getByRole('listitem', { name: /^Body-Cap, / })
+    expect(within(moved).getByText('30 still to come')).toBeInTheDocument()
+    expect(within(moved).getByRole('progressbar', { name: 'Received' })).toHaveAttribute('aria-valuenow', '63')
+    expect(backend.call).toHaveBeenCalledWith('receiveGoods', { order_id: 'O-5', qty: 50 })
+  })
+
+  it('receives the rest with the All button and says the order is complete', async () => {
+    renderBoard()
+    const cuff = await screen.findByRole('listitem', { name: /^Cuff, / })
+    await userEvent.click(within(cuff).getByRole('button', { name: 'Receive goods' }))
+    const pad = screen.getByRole('dialog')
+    await userEvent.click(within(pad).getByRole('button', { name: 'All 40' }))
+    await userEvent.click(within(pad).getByRole('button', { name: 'Receive 40' }))
+    expect(await screen.findByText('Received 40 Cuff · order complete')).toBeInTheDocument()
+    const done = screen.getByRole('listitem', { name: /^Cuff, / })
+    expect(within(done).getByText(/Fully received: waiting for Admin/)).toBeInTheDocument()
+    expect(within(done).queryByRole('button', { name: 'Receive goods' })).not.toBeInTheDocument()
+  })
+
+  it("won't receive more than is outstanding", async () => {
+    renderBoard()
+    const cap = await screen.findByRole('listitem', { name: /^Body-Cap, / })
+    await userEvent.click(within(cap).getByRole('button', { name: 'Receive goods' }))
+    const pad = screen.getByRole('dialog')
+    for (const d of ['9', '0']) await userEvent.click(within(pad).getByRole('button', { name: d }))
+    expect(within(pad).getByText('Only 80 still to come')).toBeInTheDocument()
+    expect(within(pad).getByRole('button', { name: 'Receive 90' })).toBeDisabled()
+  })
+
+  it('offers Receive only once an order is placed', async () => {
+    renderBoard()
+    const tip = await screen.findByRole('listitem', { name: /^Tip, / })
+    expect(within(tip).queryByRole('button', { name: 'Receive goods' })).not.toBeInTheDocument()
+    const stalled = screen.getByRole('listitem', { name: /^PCB with Sensor, / })
+    expect(within(stalled).queryByRole('button', { name: 'Receive goods' })).not.toBeInTheDocument()
+    const placed = screen.getByRole('listitem', { name: /^Body, / })
+    expect(within(placed).getByRole('button', { name: 'Receive goods' })).toBeInTheDocument()
   })
 
   it('shows an empty board message when there are no orders', async () => {

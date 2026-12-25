@@ -20,7 +20,7 @@ frontend/  React + Vite app (cd frontend; npm install; npm run dev)
 backend/   Apps Script source (paste into the Sheet's Apps Script editor)
 docs/      Setup guides, one per phase
 tools/     Development helpers (api-tester.html: call the backend from a browser)
-tests/     node tests/backend-harness.js: runs the backend against a mock Sheet (125 checks)
+tests/     node tests/backend-harness.js: runs the backend against a mock Sheet (135 checks)
 ```
 
 ## Deploying the backend
@@ -45,7 +45,7 @@ deployment (`backend/deployment.json`) to it so the `/exec` URL never changes, a
 - [ ] Phase 5: Production module ([guide](docs/PHASE-5-PRODUCTION.md))
 - [ ] Phase 6: Shortage dashboard and order generation ([guide](docs/PHASE-6-SHORTAGE.md))
 - [ ] Phase 7: Purchase pipeline ([guide](docs/PHASE-7-PURCHASE.md))
-- [ ] Phase 8: Receiving and hand-over
+- [ ] Phase 8: Receiving and hand-over ([guide](docs/PHASE-8-RECEIVING.md))
 - [ ] Phase 9: Deploy to GitHub Pages and harden
 
 ## Security rule

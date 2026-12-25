@@ -16,7 +16,7 @@
  * Config: Project Settings → Script properties → CLIENT_ID = your OAuth Client ID.
  */
 
-var API_VERSION = '1.0.1';
+var API_VERSION = '1.1.0';
 var TOKENINFO_URL = 'https://oauth2.googleapis.com/tokeninfo?id_token=';
 var TOKEN_ISSUERS = ['accounts.google.com', 'https://accounts.google.com'];
 var TOKEN_CACHE_SECONDS = 300;
@@ -56,6 +56,7 @@ var ACTIONS = {
   computeShortage:         { roles: ['Admin'],       write: false, fn: computeShortage_ },
   generateOrders:          { roles: ['Admin'],       write: true,  fn: generateOrders_ },
   handoverToProduction:    { roles: ['Admin'],       write: true,  fn: handoverToProduction_ },
+  getStockReport:          { roles: ['Admin'],       write: false, fn: getStockReport_ },
 
   listOrders:              { roles: ['Purchase'],    write: false, fn: listOrders_ },
   updateOrderStatus:       { roles: ['Purchase'],    write: true,  fn: updateOrderStatus_ },
@@ -753,6 +754,46 @@ function handoverToProduction_(p, user) {
       return { material_id: id, material_name: idx[id] ? String(idx[id].material_name) : '', qty: sums[id] };
     }),
     closed_orders: closed
+  };
+}
+
+/**
+ * Stock of every active variant in one call, for Admin's stock report and hand-over list.
+ * Per material: replacement (net), production (latest on-hand), available (sum),
+ * on_order (ordered, not yet received) and awaiting_handover (received, not yet handed over).
+ */
+function getStockReport_() {
+  var awaiting = {};
+  table_('OrderReceipts').forEach(function (r) {
+    if (r.handed_over_at) return;
+    var id = String(r.material_id);
+    awaiting[id] = (awaiting[id] || 0) + toNum_(r.received_qty);
+  });
+  var pipeline = onOrderByMaterial_(); // outstanding + received-not-handed
+
+  return {
+    variants: activeProducts_().map(function (pr) {
+      var variant = String(pr.variant);
+      var repl = replacementTotals_(variant);
+      var prod = latestCounts_(variant);
+      return {
+        variant: variant,
+        category: String(pr.category),
+        materials: materialsOf_(variant).map(function (m) {
+          var id = String(m.material_id);
+          var replacement = stockLine_(repl[id]).net;
+          var production = prod[id] ? toNum_(prod[id].on_hand_qty) : 0;
+          var waiting = round_(awaiting[id] || 0);
+          return assign_(materialOut_(m), {
+            replacement: replacement,
+            production: production,
+            available: round_(replacement + production),
+            on_order: round_(Math.max(0, (pipeline[id] || 0) - waiting)),
+            awaiting_handover: waiting
+          });
+        })
+      };
+    })
   };
 }
 

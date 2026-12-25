@@ -118,6 +118,7 @@ Every request is `POST <exec URL>` with header `Content-Type: text/plain` and bo
 | `computeShortage` | Admin | `variant` | per material `required, replacement, production, available, on_order, order_qty` |
 | `generateOrders` | Admin | `variant` | the New orders it created. Pressing it again creates none |
 | `handoverToProduction` | Admin | `variant` | quantities moved into production stock, and the orders that closed |
+| `getStockReport` | Admin | — | every active variant's materials with `replacement, production, available, on_order` (not yet received) and `awaiting_handover` (received, not handed over). Added in v1.1.0 |
 | `listOrders` | Purchase | `status?, variant?` | `{statuses, manual_statuses, orders}`, with received / outstanding qty on each order |
 | `updateOrderStatus` | Purchase | `order_id, fields: {status?, supplier?, pi_no?, pi_url?, dispatch_date?, expected_shipment?, note?}` | the updated order |
 | `receiveGoods` | Purchase | `order_id, qty, material_id?` | the order. Partial receipts are fine; a receipt can't exceed what's outstanding |

@@ -261,12 +261,18 @@ check('PI fields saved as text', o.pi_no === 'PI-77' && o.dispatch_date === '202
 o = ok('partial receipt', call('receiveGoods', { order_id: tipOrder.order_id, qty: 100 }, N));
 check('partial: 100 received, 50 outstanding', o.status === 'Goods received' && o.received_qty === 100 && o.outstanding_qty === 50, o);
 err('over-receipt', call('receiveGoods', { order_id: tipOrder.order_id, qty: 51 }, N), 'CONFLICT');
+const tipLine = (rep) => rep.variants.find(v => v.variant === '401R').materials.find(m => m.material_name === 'Tip');
+let rep = ok('stock report', call('getStockReport', {}, A));
+check('report: 100 awaiting hand-over, 50 still on order', tipLine(rep).awaiting_handover === 100 && tipLine(rep).on_order === 50 && tipLine(rep).production === 350 && tipLine(rep).replacement === 300, tipLine(rep));
+err('purchase cannot read stock report', call('getStockReport', {}, N), 'FORBIDDEN');
 err('cannot move back after receipt', call('updateOrderStatus', { order_id: tipOrder.order_id, fields: { status: 'Dispatched' } }, N), 'CONFLICT');
 
 let h = ok('handover partial', call('handoverToProduction', { variant: '401R' }, A));
 check('100 tips handed, order not closed', h.handed.length === 1 && h.handed[0].qty === 100 && h.closed_orders.length === 0, h);
 ps = ok('prod after handover', call('getProductionStock', { variant: '401R' }, P));
 check('production tip = 450', ps.materials.find(m => m.material_id === 'M-401R-TIP').on_hand_qty === 450, ps.materials);
+rep = ok('stock report after hand-over', call('getStockReport', {}, A));
+check('report after hand-over: production 450, nothing awaiting', tipLine(rep).production === 450 && tipLine(rep).awaiting_handover === 0 && tipLine(rep).on_order === 50 && tipLine(rep).available === 750, tipLine(rep));
 s = ok('shortage mid-pipeline', call('computeShortage', { variant: '401R' }, A));
 check('tip still covered (450+300 avail, 50 on order)', s.rows.find(r => r.material_name === 'Tip').order_qty === 0 && s.rows.find(r => r.material_name === 'Tip').on_order === 50, s.rows.find(r => r.material_name === 'Tip'));
 
@@ -297,7 +303,7 @@ check('non-JSON body', JSON.parse(ctx.doPost({ postData: { contents: 'not json' 
 check('doGet health', JSON.parse(ctx.doGet().getContent()).ok === true);
 // Client ID lookup
 let health = JSON.parse(ctx.doGet().getContent()).data;
-check('health shows property source', health.client_id_source === 'script property "CLIENT_ID"' && health.version === '1.0.1', health);
+check('health shows property source', health.client_id_source === 'script property "CLIENT_ID"' && health.version === '1.1.0', health);
 propStore = { ' client_id ': `"${CLIENT_ID}" ` };
 cacheStore && Object.keys(cacheStore).forEach(k => delete cacheStore[k]);
 ok('mistyped property name/value still works', call('whoami', {}, tok(OWNER)));

@@ -7,7 +7,7 @@ import { ShortagePage } from './pages/admin/ShortagePage'
 import { UsersPage } from './pages/admin/UsersPage'
 import { NoAccessPage } from './pages/NoAccessPage'
 import { ProductionHome } from './pages/production/ProductionHome'
-import { PurchaseHome } from './pages/RoleHomes'
+import { PurchaseHome } from './pages/purchase/PurchaseHome'
 import { ReplacementHome } from './pages/replacement/ReplacementHome'
 import { SignInPage } from './pages/SignInPage'
 

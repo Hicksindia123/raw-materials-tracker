@@ -44,7 +44,7 @@ deployment (`backend/deployment.json`) to it so the `/exec` URL never changes, a
 - [ ] Phase 4: Replacement module ([guide](docs/PHASE-4-REPLACEMENT.md))
 - [ ] Phase 5: Production module ([guide](docs/PHASE-5-PRODUCTION.md))
 - [ ] Phase 6: Shortage dashboard and order generation ([guide](docs/PHASE-6-SHORTAGE.md))
-- [ ] Phase 7: Purchase pipeline
+- [ ] Phase 7: Purchase pipeline ([guide](docs/PHASE-7-PURCHASE.md))
 - [ ] Phase 8: Receiving and hand-over
 - [ ] Phase 9: Deploy to GitHub Pages and harden
 

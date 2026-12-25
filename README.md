@@ -1,5 +1,7 @@
 # Raw Materials Tracker
 
+**Live app:** https://hicksindia123.github.io/raw-materials-tracker/
+
 Tracks raw-material stock across the Replacement and Production departments, works out what is short against a production target, and runs the purchase pipeline from order to hand-over.
 
 ## Stack

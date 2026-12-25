@@ -10,3 +10,8 @@ export const btn = {
 }
 
 export const card = 'rounded-2xl border border-slate-200 bg-white shadow-sm'
+
+export const input =
+  'block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-slate-900 placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100 disabled:bg-slate-100 aria-invalid:border-red-500'
+
+export const label = 'mb-1 block text-sm font-medium text-slate-700'

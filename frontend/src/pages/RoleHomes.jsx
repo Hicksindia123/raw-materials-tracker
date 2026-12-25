@@ -20,22 +20,6 @@ function ComingSoon({ items }) {
   )
 }
 
-export function AdminHome() {
-  return (
-    <>
-      <PageHeader title="Admin" description="Products, BOM, users, and what needs ordering." />
-      <ComingSoon
-        items={[
-          { title: 'Shortage dashboard', phase: 6, text: 'Set a target per variant and see exactly which materials to order.' },
-          { title: 'Products & BOM', phase: 3, text: 'Variants and their material heads, with units per finished product.' },
-          { title: 'Users', phase: 3, text: 'Add people by email and give them a role.' },
-          { title: 'Hand over to production', phase: 8, text: 'Release received goods into production stock.' },
-        ]}
-      />
-    </>
-  )
-}
-
 export function ReplacementHome() {
   return (
     <>

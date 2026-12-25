@@ -37,10 +37,10 @@ deployment (`backend/deployment.json`) to it so the `/exec` URL never changes, a
 
 ## Build progress
 
-- [ ] Phase 0: Google Cloud, OAuth and the Sheet ([guide](docs/PHASE-0-SETUP.md))
-- [ ] Phase 1: Apps Script backend ([guide and API reference](docs/PHASE-1-BACKEND.md))
-- [ ] Phase 2: React scaffold, sign-in, role routing ([guide](docs/PHASE-2-FRONTEND.md))
-- [ ] Phase 3: Admin: products, BOM, users
+- [x] Phase 0: Google Cloud, OAuth and the Sheet ([guide](docs/PHASE-0-SETUP.md))
+- [x] Phase 1: Apps Script backend ([guide and API reference](docs/PHASE-1-BACKEND.md))
+- [x] Phase 2: React scaffold, sign-in, role routing ([guide](docs/PHASE-2-FRONTEND.md))
+- [ ] Phase 3: Admin: products, BOM, users ([guide](docs/PHASE-3-ADMIN.md))
 - [ ] Phase 4: Replacement module
 - [ ] Phase 5: Production module
 - [ ] Phase 6: Shortage dashboard and order generation

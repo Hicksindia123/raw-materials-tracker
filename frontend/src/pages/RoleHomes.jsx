@@ -20,19 +20,6 @@ function ComingSoon({ items }) {
   )
 }
 
-export function ProductionHome() {
-  return (
-    <>
-      <PageHeader title="Production" description="Declare what is on hand at the end of the day." />
-      <ComingSoon
-        items={[
-          { title: "Today's count", phase: 5, text: 'One row per material, pre-filled with the last count. Submit once at end of day.' },
-        ]}
-      />
-    </>
-  )
-}
-
 export function PurchaseHome() {
   return (
     <>

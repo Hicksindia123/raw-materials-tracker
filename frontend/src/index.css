@@ -7,6 +7,19 @@
   --color-brand-600: var(--color-blue-600);
   --color-brand-700: var(--color-blue-700);
   --color-brand-800: var(--color-blue-800);
+
+  /* Stock counts nudge up (green) or down (amber) when they change. */
+  --animate-count-up: count-up 450ms ease-out;
+  --animate-count-down: count-down 450ms ease-out;
+
+  @keyframes count-up {
+    0% { transform: translateY(8px) scale(1.06); color: var(--color-emerald-600); }
+    100% { transform: none; }
+  }
+  @keyframes count-down {
+    0% { transform: translateY(-8px) scale(1.06); color: var(--color-amber-600); }
+    100% { transform: none; }
+  }
 }
 
 @layer base {

@@ -41,7 +41,7 @@ deployment (`backend/deployment.json`) to it so the `/exec` URL never changes, a
 - [x] Phase 1: Apps Script backend ([guide and API reference](docs/PHASE-1-BACKEND.md))
 - [x] Phase 2: React scaffold, sign-in, role routing ([guide](docs/PHASE-2-FRONTEND.md))
 - [ ] Phase 3: Admin: products, BOM, users ([guide](docs/PHASE-3-ADMIN.md))
-- [ ] Phase 4: Replacement module
+- [ ] Phase 4: Replacement module ([guide](docs/PHASE-4-REPLACEMENT.md))
 - [ ] Phase 5: Production module
 - [ ] Phase 6: Shortage dashboard and order generation
 - [ ] Phase 7: Purchase pipeline

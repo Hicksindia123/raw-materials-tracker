@@ -6,7 +6,8 @@ import { AdminOverview } from './pages/admin/AdminOverview'
 import { ProductsPage } from './pages/admin/ProductsPage'
 import { UsersPage } from './pages/admin/UsersPage'
 import { NoAccessPage } from './pages/NoAccessPage'
-import { ProductionHome, PurchaseHome, ReplacementHome } from './pages/RoleHomes'
+import { ProductionHome, PurchaseHome } from './pages/RoleHomes'
+import { ReplacementHome } from './pages/replacement/ReplacementHome'
 import { SignInPage } from './pages/SignInPage'
 
 export function AppRoutes() {

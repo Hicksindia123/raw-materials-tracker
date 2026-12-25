@@ -20,20 +20,6 @@ function ComingSoon({ items }) {
   )
 }
 
-export function ReplacementHome() {
-  return (
-    <>
-      <PageHeader title="Replacement" description="Material recovered from dismantling, and material issued to production." />
-      <ComingSoon
-        items={[
-          { title: 'Stock by material', phase: 4, text: 'Pick a variant and see the current net count of each material head.' },
-          { title: 'Recovered / Issue', phase: 4, text: 'One tap to add recovered material or issue it to production, with undo for today.' },
-        ]}
-      />
-    </>
-  )
-}
-
 export function ProductionHome() {
   return (
     <>

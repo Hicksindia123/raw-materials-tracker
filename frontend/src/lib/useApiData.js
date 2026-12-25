@@ -19,7 +19,9 @@ export function useApiData(action, payload = {}, { enabled = true } = {}) {
   useEffect(() => {
     if (!enabled) return undefined
     let ignore = false
-    call(action, JSON.parse(payloadKey)).then(
+    Promise.resolve()
+      .then(() => call(action, JSON.parse(payloadKey)))
+      .then(
       (data) => {
         if (!ignore) setResult({ requestKey, dataKey, data, error: null })
       },
